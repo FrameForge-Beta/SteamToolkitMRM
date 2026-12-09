@@ -8,7 +8,7 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <AssemblyName>SteamToolkitMRM</AssemblyName>
     <RootNamespace>SteamToolkitMRM</RootNamespace>
-    <Version>6.0.0</Version>
+    <Version>6.1.0</Version>
     <ApplicationIcon>Assets\SteamToolkitMRM.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>

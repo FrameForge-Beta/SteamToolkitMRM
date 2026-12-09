@@ -446,7 +446,8 @@ internal sealed class BackupService
         bool startWithWindows, bool startMinimizedToTray,
         CancellationToken cancellationToken = default, string language = "pt",
         bool compressionEnabled = false, string compressionFormat = "zip",
-        string? teleDiscoMode = null, string? teleDiscoRemoteDir = null, bool? teleDiscoSyncCleanup = null)
+        string? teleDiscoMode = null, string? teleDiscoRemoteDir = null, bool? teleDiscoSyncCleanup = null,
+        bool? autoUpdateEnabled = null)
     {
         if (backupLimit < 1)
             throw new ArgumentOutOfRangeException(nameof(backupLimit),
@@ -520,6 +521,8 @@ internal sealed class BackupService
                 _settings.TeleDiscoRemoteDir = teleDiscoRemoteDir.Trim();
             if (teleDiscoSyncCleanup.HasValue)
                 _settings.TeleDiscoSyncCleanup = teleDiscoSyncCleanup.Value;
+            if (autoUpdateEnabled.HasValue)
+                _settings.AutoUpdateEnabled = autoUpdateEnabled.Value;
             await SaveSettingsFileAsync(cancellationToken);
         }
         catch

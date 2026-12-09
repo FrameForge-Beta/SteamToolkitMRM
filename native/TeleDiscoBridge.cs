@@ -26,7 +26,7 @@ internal sealed class TeleDiscoDiscovery
 
 internal static class TeleDiscoBridge
 {
-    public const string DefaultGithubUrl = "https://github.com/FrameForge-Beta/TeleDiscoMRM";
+    public const string DefaultGithubUrl = "https://github.com/FrameForge-Beta/TeleDisco-MRM";
 
     private static readonly HttpClient Http = new()
     {

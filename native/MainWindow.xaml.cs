@@ -40,6 +40,8 @@ public partial class MainWindow : Window
             await RefreshBackupsAsync();
             if (!string.Equals(_backupService.Settings.TeleDiscoMode, "local", StringComparison.OrdinalIgnoreCase))
                 _ = RunSyncExistingBackupsAsync(silentIfNone: true);
+            if (_backupService.Settings.AutoUpdateEnabled)
+                _ = CheckForUpdatesSilentlyAsync();
         };
         UpdateSteamStatus();
         ApplyStartupRegistration();
@@ -230,7 +232,8 @@ public partial class MainWindow : Window
                 compressionFormat: compressionFormat,
                 teleDiscoMode: teleDiscoMode,
                 teleDiscoRemoteDir: teleDiscoRemoteDir,
-                teleDiscoSyncCleanup: teleDiscoSyncCleanup);
+                teleDiscoSyncCleanup: teleDiscoSyncCleanup,
+                autoUpdateEnabled: AutoUpdateCheckBox?.IsChecked != false);
             Localization.SetLanguage(language);
             Localization.Apply(this);
             UpdateTrayLanguage();
@@ -504,6 +507,7 @@ public partial class MainWindow : Window
         PrimaryColorTextBox.Text = _backupService.Settings.PrimaryColor;
         StartWithWindowsCheckBox.IsChecked = _backupService.Settings.StartWithWindows;
         StartMinimizedToTrayCheckBox.IsChecked = _backupService.Settings.StartMinimizedToTray;
+        if (AutoUpdateCheckBox is not null) AutoUpdateCheckBox.IsChecked = _backupService.Settings.AutoUpdateEnabled;
         LanguageComboBox.SelectedIndex = Localization.GetLanguageIndex(_backupService.Settings.Language);
         CompressionEnabledCheckBox.IsChecked = _backupService.Settings.CompressionEnabled;
         if (CompressionFormatComboBox.Items.Cast<ComboBoxItem>().Any(item => item.Tag?.ToString() == _backupService.Settings.CompressionFormat))
@@ -748,6 +752,69 @@ public partial class MainWindow : Window
             if (TeleDiscoSyncProgressBar is not null) TeleDiscoSyncProgressBar.Visibility = Visibility.Collapsed;
             if (SyncExistingBackupsButton is not null) SyncExistingBackupsButton.IsEnabled = true;
             _ = RefreshTeleDiscoStatusAsync();
+        }
+    }
+
+    private async Task CheckForUpdatesSilentlyAsync()
+    {
+        try
+        {
+            await Task.Delay(TimeSpan.FromSeconds(8));
+            var info = await AutoUpdater.CheckAsync();
+            if (info.HasUpdate && !info.IsPortable && !string.IsNullOrWhiteSpace(info.SetupUrl))
+            {
+                FooterText.Text = $"Nova versão {info.LatestTag} encontrada. A atualizar automaticamente...";
+                if (await AutoUpdater.DownloadAndLaunchInstallerAsync(info))
+                {
+                    _allowClose = true;
+                    Application.Current.Shutdown();
+                }
+            }
+        }
+        catch { }
+    }
+
+    private async void CheckUpdates_Click(object sender, RoutedEventArgs e)
+    {
+        if (CheckUpdatesButton is not null) CheckUpdatesButton.IsEnabled = false;
+        try
+        {
+            var info = await AutoUpdater.CheckAsync();
+            if (!info.HasUpdate)
+            {
+                MessageBox.Show(this,
+                    $"O Steam Toolkit MRM já está atualizado (v{info.CurrentVersion}).",
+                    "Atualizações", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+            string prompt = info.IsPortable
+                ? $"Nova versão {info.LatestTag} disponível! Abrir o GitHub para transferir a versão portátil?"
+                : $"Nova versão {info.LatestTag} disponível! Deseja transferir e instalar automaticamente agora?";
+            if (MessageBox.Show(this, prompt, "Atualização disponível", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+                return;
+
+            if (!info.IsPortable && !string.IsNullOrWhiteSpace(info.SetupUrl))
+            {
+                FooterText.Text = $"A transferir atualização {info.LatestTag}...";
+                if (await AutoUpdater.DownloadAndLaunchInstallerAsync(info))
+                {
+                    _allowClose = true;
+                    Application.Current.Shutdown();
+                }
+            }
+            else
+            {
+                Process.Start(new ProcessStartInfo { FileName = info.ReleaseUrl, UseShellExecute = true });
+            }
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, $"Não foi possível verificar atualizações: {ex.Message}",
+                "Atualizações", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+        finally
+        {
+            if (CheckUpdatesButton is not null) CheckUpdatesButton.IsEnabled = true;
         }
     }
 

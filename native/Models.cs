@@ -31,6 +31,9 @@ internal sealed class AppSettings
     [JsonPropertyName("start_minimized_to_tray")]
     public bool StartMinimizedToTray { get; set; } = true;
 
+    [JsonPropertyName("auto_update_enabled")]
+    public bool AutoUpdateEnabled { get; set; } = true;
+
     [JsonPropertyName("backup_history")]
     [JsonConverter(typeof(BackupHistoryConverter))]
     public List<string> BackupHistory { get; set; } = [];
