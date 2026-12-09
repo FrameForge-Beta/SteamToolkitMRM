@@ -35,7 +35,12 @@ public partial class MainWindow : Window
         _trayIcon = CreateTrayIcon();
         _monitorTimer.Tick += MonitorTimer_Tick;
         _monitorTimer.Start();
-        Loaded += async (_, _) => await RefreshBackupsAsync();
+        Loaded += async (_, _) =>
+        {
+            await RefreshBackupsAsync();
+            if (!string.Equals(_backupService.Settings.TeleDiscoMode, "local", StringComparison.OrdinalIgnoreCase))
+                _ = RunSyncExistingBackupsAsync(silentIfNone: true);
+        };
         UpdateSteamStatus();
         ApplyStartupRegistration();
         Loaded += (_, _) =>
@@ -99,6 +104,15 @@ public partial class MainWindow : Window
     private void BackupsNav_Click(object sender, RoutedEventArgs e)
     {
         BackupsView.Visibility = Visibility.Visible;
+        SyncView.Visibility = Visibility.Collapsed;
+        SettingsView.Visibility = Visibility.Collapsed;
+    }
+
+    private void SyncNav_Click(object sender, RoutedEventArgs e)
+    {
+        LoadSettingsIntoForm();
+        BackupsView.Visibility = Visibility.Collapsed;
+        SyncView.Visibility = Visibility.Visible;
         SettingsView.Visibility = Visibility.Collapsed;
     }
 
@@ -106,6 +120,7 @@ public partial class MainWindow : Window
     {
         LoadSettingsIntoForm();
         BackupsView.Visibility = Visibility.Collapsed;
+        SyncView.Visibility = Visibility.Collapsed;
         SettingsView.Visibility = Visibility.Visible;
     }
 
@@ -200,6 +215,11 @@ public partial class MainWindow : Window
 
         string language = Localization.GetLanguageCode(LanguageComboBox.SelectedIndex);
         string compressionFormat = (CompressionFormatComboBox.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "zip";
+        string teleDiscoMode = (TeleDiscoModeComboBox.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "local";
+        string teleDiscoRemoteDir = string.IsNullOrWhiteSpace(TeleDiscoRemoteDirTextBox.Text)
+            ? "/SteamBackups"
+            : TeleDiscoRemoteDirTextBox.Text.Trim();
+        bool teleDiscoSyncCleanup = TeleDiscoSyncCleanupCheckBox.IsChecked == true;
         await RunOperationAsync(Localization.Get("A guardar definições..."), async () =>
         {
             await _backupService.SaveSettingsAsync(limit, path, AutoBackupOnCloseCheckBox.IsChecked == true,
@@ -207,7 +227,10 @@ public partial class MainWindow : Window
                 StartWithWindowsCheckBox.IsChecked == true, StartMinimizedToTrayCheckBox.IsChecked == true,
                 language: language,
                 compressionEnabled: CompressionEnabledCheckBox.IsChecked == true,
-                compressionFormat: compressionFormat);
+                compressionFormat: compressionFormat,
+                teleDiscoMode: teleDiscoMode,
+                teleDiscoRemoteDir: teleDiscoRemoteDir,
+                teleDiscoSyncCleanup: teleDiscoSyncCleanup);
             Localization.SetLanguage(language);
             Localization.Apply(this);
             UpdateTrayLanguage();
@@ -218,6 +241,8 @@ public partial class MainWindow : Window
             await RefreshBackupsAsync();
             FooterText.Text = Localization.Get("Definições guardadas.");
             UpdateSteamStatus();
+            if (!string.Equals(teleDiscoMode, "local", StringComparison.OrdinalIgnoreCase))
+                _ = RunSyncExistingBackupsAsync(silentIfNone: true);
             MessageBox.Show(this, Localization.Get("As definições foram guardadas."), "Steam Toolkit MRM",
                 MessageBoxButton.OK, MessageBoxImage.Information);
         });
@@ -356,6 +381,27 @@ public partial class MainWindow : Window
                 }
                 SetSteamStatus(Localization.Get("A monitorizar Steam"), isActive: false);
             }
+
+            if ((DateTime.UtcNow - _lastTeleDiscoAutoCheck).TotalSeconds >= 15)
+            {
+                _lastTeleDiscoAutoCheck = DateTime.UtcNow;
+                _backupService.ReloadTeleDiscoSettingsFromDiskIfChanged();
+                if (!string.Equals(_backupService.Settings.TeleDiscoMode, "local", StringComparison.OrdinalIgnoreCase))
+                {
+                    var td = await TeleDiscoBridge.CheckStatusAsync();
+                    bool nowConn = td.Online && td.Connected;
+                    if (nowConn && !_teleDiscoWasConnected)
+                    {
+                        _teleDiscoWasConnected = true;
+                        await RefreshTeleDiscoStatusAsync();
+                        _ = RunSyncExistingBackupsAsync(silentIfNone: true);
+                    }
+                    else if (!nowConn)
+                    {
+                        _teleDiscoWasConnected = false;
+                    }
+                }
+            }
         }
         catch (Exception ex)
         {
@@ -368,6 +414,41 @@ public partial class MainWindow : Window
         }
     }
 
+    private List<BackupEntry> _allBackups = [];
+
+    private void ApplyBackupFilter()
+    {
+        string q = (BackupSearchTextBox?.Text ?? "").Trim();
+        _backups.Clear();
+        foreach (BackupEntry b in _allBackups)
+        {
+            if (string.IsNullOrEmpty(q) ||
+                b.Name.Contains(q, StringComparison.OrdinalIgnoreCase) ||
+                b.DateLabel.Contains(q, StringComparison.OrdinalIgnoreCase))
+            {
+                _backups.Add(b);
+            }
+        }
+        BackupCountText.Text = _backups.Count.ToString();
+        EmptyState.Visibility = _backups.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        Localization.Apply(BackupList);
+    }
+
+    private void BackupSearch_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        ApplyBackupFilter();
+    }
+
+    private static string FormatBytesBrief(long bytes)
+    {
+        if (bytes <= 0) return "0 MB";
+        string[] units = ["B", "KB", "MB", "GB", "TB"];
+        double val = bytes;
+        int idx = 0;
+        while (val >= 1024 && idx < units.Length - 1) { val /= 1024; idx++; }
+        return $"{val:0.#} {units[idx]}";
+    }
+
     private async Task RefreshBackupsAsync()
     {
         try
@@ -375,12 +456,15 @@ public partial class MainWindow : Window
             if (!_operationInProgress)
                 FooterText.Text = Localization.Get("A carregar backups...");
             IReadOnlyList<BackupEntry> backups = await _backupService.ListBackupsAsync();
-            _backups.Clear();
-            foreach (BackupEntry backup in backups)
-                _backups.Add(backup);
-            BackupCountText.Text = backups.Count.ToString();
-            EmptyState.Visibility = backups.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-            Localization.Apply(BackupList);
+            _allBackups = [.. backups];
+            if (StatTotalText is not null) StatTotalText.Text = backups.Count.ToString();
+            if (StatPinnedText is not null) StatPinnedText.Text = backups.Count(b => b.Pinned).ToString();
+            if (StatSizeText is not null)
+            {
+                long totalBytes = backups.Sum(b => long.TryParse(b.SizeSortKey, out long v) ? v : 0L);
+                StatSizeText.Text = FormatBytesBrief(totalBytes);
+            }
+            ApplyBackupFilter();
             FooterText.Text = Localization.Format("Local: {0}", _backupService.BackupRoot);
         }
         catch (Exception ex)
@@ -426,7 +510,265 @@ public partial class MainWindow : Window
             CompressionFormatComboBox.SelectedIndex = CompressionFormatComboBox.Items.IndexOf(CompressionFormatComboBox.Items.Cast<ComboBoxItem>().First(item => item.Tag?.ToString() == _backupService.Settings.CompressionFormat));
         else
             CompressionFormatComboBox.SelectedIndex = 0;
+
+        string tdMode = _backupService.Settings.TeleDiscoMode ?? "local";
+        var tdItem = TeleDiscoModeComboBox.Items.Cast<ComboBoxItem>()
+            .FirstOrDefault(item => string.Equals(item.Tag?.ToString(), tdMode, StringComparison.OrdinalIgnoreCase));
+        TeleDiscoModeComboBox.SelectedIndex = tdItem is not null ? TeleDiscoModeComboBox.Items.IndexOf(tdItem) : 0;
+        TeleDiscoRemoteDirTextBox.Text = string.IsNullOrWhiteSpace(_backupService.Settings.TeleDiscoRemoteDir)
+            ? "/SteamBackups"
+            : _backupService.Settings.TeleDiscoRemoteDir;
+        TeleDiscoSyncCleanupCheckBox.IsChecked = _backupService.Settings.TeleDiscoSyncCleanup;
+        _ = RefreshTeleDiscoStatusAsync();
         UpdateAccentPreview();
+    }
+
+    private async Task RefreshTeleDiscoStatusAsync()
+    {
+        try
+        {
+            if (!TeleDiscoBridge.IsTeleDiscoInstalled())
+            {
+                TeleDiscoStatusText.Text = "TeleDisco MRM não encontrado neste PC. Clique em \"Baixar TeleDisco MRM\" para abrir o GitHub.";
+                SyncTeleDiscoButton.Content = "Baixar TeleDisco MRM";
+                if (TeleDiscoStatusDot is not null) TeleDiscoStatusDot.Fill = new SolidColorBrush(Color.FromRgb(111, 104, 138));
+                UpdateSyncChecklistUi(null, offline: true);
+                return;
+            }
+            var st = await TeleDiscoBridge.CheckStatusAsync();
+            SyncTeleDiscoButton.Content = "Sincronizar com TeleDisco";
+            if (st.Online && st.Connected)
+            {
+                TeleDiscoStatusText.Text = $"Conectado ao TeleDisco MRM ({st.User ?? "Telegram"}). Backups fixados nunca são apagados.";
+                if (TeleDiscoStatusDot is not null) TeleDiscoStatusDot.Fill = new SolidColorBrush(Color.FromRgb(52, 211, 153));
+                var remoteItems = await TeleDiscoBridge.ListRemoteBackupsAsync(_backupService.Settings.TeleDiscoRemoteDir);
+                UpdateSyncChecklistUi(remoteItems, offline: false);
+            }
+            else if (st.Online)
+            {
+                TeleDiscoStatusText.Text = "TeleDisco MRM aberto, mas aguardando login no Telegram.";
+                if (TeleDiscoStatusDot is not null) TeleDiscoStatusDot.Fill = new SolidColorBrush(Color.FromRgb(251, 191, 36));
+                UpdateSyncChecklistUi(null, offline: true);
+            }
+            else
+            {
+                TeleDiscoStatusText.Text = "TeleDisco MRM instalado (abra o TeleDisco para sincronizar os backups).";
+                if (TeleDiscoStatusDot is not null) TeleDiscoStatusDot.Fill = new SolidColorBrush(Color.FromRgb(111, 104, 138));
+                UpdateSyncChecklistUi(null, offline: true);
+            }
+        }
+        catch { }
+    }
+
+    private void UpdateSyncChecklistUi(HashSet<string>? remoteItems, bool offline)
+    {
+        if (TeleDiscoSyncChecklistPanel is null || SyncSummaryBadgeText is null) return;
+        TeleDiscoSyncChecklistPanel.Children.Clear();
+
+        if (offline || remoteItems is null)
+        {
+            SyncSummaryBadgeText.Text = "⚪ TeleDisco offline";
+            TeleDiscoSyncChecklistPanel.Children.Add(new TextBlock
+            {
+                Text = "Abre o TeleDisco MRM para ver o estado de sincronização de cada backup.",
+                Foreground = (Brush)FindResource("MutedBrush"),
+                FontSize = 11.5,
+                Margin = new Thickness(6, 8, 6, 8)
+            });
+            return;
+        }
+
+        if (_allBackups.Count == 0)
+        {
+            SyncSummaryBadgeText.Text = "✅ Sem backups locais";
+            TeleDiscoSyncChecklistPanel.Children.Add(new TextBlock
+            {
+                Text = "Ainda não há backups no PC (ou todos já estão apenas no TeleDisco).",
+                Foreground = (Brush)FindResource("MutedBrush"),
+                FontSize = 11.5,
+                Margin = new Thickness(6, 8, 6, 8)
+            });
+            return;
+        }
+
+        int synced = 0;
+        foreach (var b in _allBackups)
+        {
+            bool isSynced = remoteItems.Contains(b.Folder)
+                || remoteItems.Contains(b.Folder + ".zip")
+                || remoteItems.Contains(b.Folder + ".7z");
+            if (isSynced) synced++;
+
+            var row = new Grid { Margin = new Thickness(4, 3, 4, 3) };
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+            var namePanel = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            namePanel.Children.Add(new TextBlock
+            {
+                Text = b.Name,
+                Foreground = (Brush)FindResource("TextBrush"),
+                FontSize = 12,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+                MaxWidth = 420,
+                VerticalAlignment = VerticalAlignment.Center
+            });
+            if (b.Pinned)
+            {
+                namePanel.Children.Add(new TextBlock
+                {
+                    Text = "  ◆ Fixado",
+                    Foreground = new SolidColorBrush(Color.FromRgb(216, 180, 254)),
+                    FontSize = 10.5,
+                    FontWeight = FontWeights.SemiBold,
+                    VerticalAlignment = VerticalAlignment.Center
+                });
+            }
+            Grid.SetColumn(namePanel, 0);
+
+            var pill = new Border
+            {
+                CornerRadius = new CornerRadius(6),
+                Padding = new Thickness(8, 2, 8, 2),
+                Background = isSynced
+                    ? new SolidColorBrush(Color.FromRgb(17, 56, 42))
+                    : new SolidColorBrush(Color.FromRgb(64, 45, 18)),
+                BorderBrush = isSynced
+                    ? new SolidColorBrush(Color.FromRgb(52, 211, 153))
+                    : new SolidColorBrush(Color.FromRgb(251, 191, 36)),
+                BorderThickness = new Thickness(1),
+                Child = new TextBlock
+                {
+                    Text = isSynced ? "✓ No TeleDisco" : "⏳ Pendente",
+                    FontSize = 10.5,
+                    FontWeight = FontWeights.SemiBold,
+                    Foreground = isSynced
+                        ? new SolidColorBrush(Color.FromRgb(110, 231, 183))
+                        : new SolidColorBrush(Color.FromRgb(253, 230, 138))
+                }
+            };
+            Grid.SetColumn(pill, 1);
+
+            row.Children.Add(namePanel);
+            row.Children.Add(pill);
+            TeleDiscoSyncChecklistPanel.Children.Add(row);
+        }
+
+        if (_syncingExistingTeleDisco)
+            SyncSummaryBadgeText.Text = $"🔄 A sincronizar ({synced}/{_allBackups.Count})...";
+        else if (synced == _allBackups.Count)
+            SyncSummaryBadgeText.Text = $"✅ Tudo sincronizado ({synced}/{_allBackups.Count})";
+        else
+            SyncSummaryBadgeText.Text = $"⏳ {_allBackups.Count - synced} pendente(s) ({synced}/{_allBackups.Count})";
+    }
+
+    private async void SyncTeleDiscoButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (!TeleDiscoBridge.IsTeleDiscoInstalled())
+        {
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = TeleDiscoBridge.GetGithubUrl(),
+                UseShellExecute = true
+            });
+            return;
+        }
+
+        var st = await TeleDiscoBridge.CheckStatusAsync();
+        string targetMode = (TeleDiscoModeComboBox.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "local";
+        if (string.Equals(targetMode, "local", StringComparison.OrdinalIgnoreCase))
+        {
+            TeleDiscoModeComboBox.SelectedIndex = 1; // "both" (PC + TeleDisco)
+            targetMode = "both";
+        }
+        string targetDir = string.IsNullOrWhiteSpace(TeleDiscoRemoteDirTextBox.Text)
+            ? "/SteamBackups"
+            : TeleDiscoRemoteDirTextBox.Text.Trim();
+        bool syncCleanup = TeleDiscoSyncCleanupCheckBox.IsChecked == true;
+
+        var cur = _backupService.Settings;
+        await _backupService.SaveSettingsAsync(
+            cur.BackupLimit, cur.BackupPath, cur.AutoBackupEnabled, cur.AutoBackupOnGameStart,
+            cur.PrimaryColor, moveExistingBackups: false, cur.StartWithWindows, cur.StartMinimizedToTray,
+            language: cur.Language, compressionEnabled: cur.CompressionEnabled, compressionFormat: cur.CompressionFormat,
+            teleDiscoMode: targetMode, teleDiscoRemoteDir: targetDir, teleDiscoSyncCleanup: syncCleanup);
+
+        await RefreshTeleDiscoStatusAsync();
+        if (st.Online && st.Connected)
+        {
+            _teleDiscoWasConnected = true;
+            _ = RunSyncExistingBackupsAsync(silentIfNone: false);
+        }
+        else
+        {
+            MessageBox.Show(this,
+                "Sincronização ativada automaticamente! Assim que o TeleDisco MRM abrir e conectar ao Telegram, os backups serão sincronizados sozinhos.",
+                "TeleDisco MRM", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+    }
+
+    private DateTime _lastTeleDiscoAutoCheck = DateTime.MinValue;
+    private bool _teleDiscoWasConnected;
+    private bool _syncingExistingTeleDisco;
+
+    private async Task RunSyncExistingBackupsAsync(bool silentIfNone)
+    {
+        if (_syncingExistingTeleDisco) return;
+        _syncingExistingTeleDisco = true;
+        try
+        {
+            if (SyncExistingBackupsButton is not null) SyncExistingBackupsButton.IsEnabled = false;
+            if (TeleDiscoSyncProgressBar is not null) TeleDiscoSyncProgressBar.Visibility = Visibility.Visible;
+            if (SyncSummaryBadgeText is not null) SyncSummaryBadgeText.Text = "🔄 A sincronizar...";
+            var progress = new Progress<string>(msg =>
+            {
+                TeleDiscoStatusText.Text = msg;
+                FooterText.Text = msg;
+            });
+            var (uploaded, skipped, failed) = await _backupService.SyncExistingBackupsToTeleDiscoAsync(progress);
+            await RefreshBackupsAsync();
+            await RefreshTeleDiscoStatusAsync();
+            if (uploaded > 0 || failed > 0 || !silentIfNone)
+            {
+                string resumo = $"Sincronização concluída: {uploaded} enviado(s), {skipped} já existia(m) no TeleDisco" +
+                    (failed > 0 ? $", {failed} falha(s)." : ".");
+                FooterText.Text = resumo;
+                if (!silentIfNone)
+                    MessageBox.Show(this, resumo, "TeleDisco MRM", MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+        }
+        catch (Exception ex)
+        {
+            if (!silentIfNone)
+                MessageBox.Show(this, ex.Message, "TeleDisco MRM", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+        finally
+        {
+            _syncingExistingTeleDisco = false;
+            if (TeleDiscoSyncProgressBar is not null) TeleDiscoSyncProgressBar.Visibility = Visibility.Collapsed;
+            if (SyncExistingBackupsButton is not null) SyncExistingBackupsButton.IsEnabled = true;
+            _ = RefreshTeleDiscoStatusAsync();
+        }
+    }
+
+    private async void SyncExistingBackups_Click(object sender, RoutedEventArgs e)
+    {
+        if (string.Equals(_backupService.Settings.TeleDiscoMode, "local", StringComparison.OrdinalIgnoreCase))
+        {
+            MessageBox.Show(this,
+                "Escolhe primeiro \"PC + TeleDisco\" ou \"Só no TeleDisco\" e clica em \"Guardar sincronização\".",
+                "TeleDisco MRM", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        var st = await TeleDiscoBridge.CheckStatusAsync();
+        if (!st.Online || !st.Connected)
+        {
+            MessageBox.Show(this,
+                "O TeleDisco MRM precisa estar aberto e conectado ao Telegram para enviar os backups.",
+                "TeleDisco MRM", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        await RunSyncExistingBackupsAsync(silentIfNone: false);
     }
 
     private void UpdateSteamStatus()

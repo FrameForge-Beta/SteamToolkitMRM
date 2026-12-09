@@ -175,9 +175,33 @@ internal sealed class BackupService
                 await WriteMetadataAsync(backupPath, metadata, cancellationToken);
 
                 // Auto-compress if enabled
+                string finalUploadPath = backupPath;
+                string? finalMetaPath = null;
                 if (_settings.CompressionEnabled && !string.IsNullOrWhiteSpace(_settings.CompressionFormat))
                 {
                     await CompressBackupAsync(backupPath, _settings.CompressionFormat, "auto", cancellationToken);
+                    string ext = _settings.CompressionFormat.ToLowerInvariant();
+                    string arch = Path.ChangeExtension(backupPath, $".{ext}");
+                    if (File.Exists(arch))
+                    {
+                        finalUploadPath = arch;
+                        finalMetaPath = Path.ChangeExtension(arch, ".meta.json");
+                    }
+                }
+
+                // TeleDisco MRM integration ("both" or "teledisco")
+                if (!string.Equals(_settings.TeleDiscoMode, "local", StringComparison.OrdinalIgnoreCase))
+                {
+                    bool deleteLocal = string.Equals(_settings.TeleDiscoMode, "teledisco", StringComparison.OrdinalIgnoreCase);
+                    await TeleDiscoBridge.UploadBackupAsync(
+                        finalUploadPath,
+                        finalMetaPath,
+                        _settings.TeleDiscoRemoteDir,
+                        Path.GetFileName(finalUploadPath),
+                        metadata.Pinned,
+                        deleteLocal,
+                        skipIfExists: false,
+                        cancellationToken);
                 }
 
                 await CleanupBackupsAsync(cancellationToken);
@@ -409,13 +433,20 @@ internal sealed class BackupService
         string temporary = metaPath + ".tmp";
         await File.WriteAllTextAsync(temporary, JsonSerializer.Serialize(metadata, JsonOptions), cancellationToken);
         File.Move(temporary, metaPath, overwrite: true);
+
+        if (pinned.HasValue && !string.Equals(_settings.TeleDiscoMode, "local", StringComparison.OrdinalIgnoreCase))
+        {
+            string remoteItemName = isDirectory ? folder : Path.GetFileName(archivePath);
+            await TeleDiscoBridge.SyncPinAsync(_settings.TeleDiscoRemoteDir, remoteItemName, pinned.Value, cancellationToken);
+        }
     }
 
     public async Task SaveSettingsAsync(int backupLimit, string? backupPath, bool autoBackupEnabled,
         bool autoBackupOnGameStart, string primaryColor, bool moveExistingBackups,
         bool startWithWindows, bool startMinimizedToTray,
         CancellationToken cancellationToken = default, string language = "pt",
-        bool compressionEnabled = false, string compressionFormat = "zip")
+        bool compressionEnabled = false, string compressionFormat = "zip",
+        string? teleDiscoMode = null, string? teleDiscoRemoteDir = null, bool? teleDiscoSyncCleanup = null)
     {
         if (backupLimit < 1)
             throw new ArgumentOutOfRangeException(nameof(backupLimit),
@@ -483,6 +514,12 @@ internal sealed class BackupService
             _settings.Language = Localization.NormalizeLanguage(language);
             _settings.CompressionEnabled = compressionEnabled;
             _settings.CompressionFormat = compressionFormat.ToLowerInvariant();
+            if (!string.IsNullOrWhiteSpace(teleDiscoMode))
+                _settings.TeleDiscoMode = teleDiscoMode.Trim().ToLowerInvariant();
+            if (!string.IsNullOrWhiteSpace(teleDiscoRemoteDir))
+                _settings.TeleDiscoRemoteDir = teleDiscoRemoteDir.Trim();
+            if (teleDiscoSyncCleanup.HasValue)
+                _settings.TeleDiscoSyncCleanup = teleDiscoSyncCleanup.Value;
             await SaveSettingsFileAsync(cancellationToken);
         }
         catch
@@ -516,6 +553,82 @@ internal sealed class BackupService
             }
         }
         await CleanupBackupsAsync(cancellationToken);
+    }
+
+    public async Task<(int Uploaded, int Skipped, int Failed)> SyncExistingBackupsToTeleDiscoAsync(
+        IProgress<string>? progress = null, CancellationToken cancellationToken = default)
+    {
+        if (string.Equals(_settings.TeleDiscoMode, "local", StringComparison.OrdinalIgnoreCase))
+            return (0, 0, 0);
+
+        var st = await TeleDiscoBridge.CheckStatusAsync(cancellationToken);
+        if (!st.Online || !st.Connected)
+            return (0, 0, 0);
+
+        string root = BackupRoot;
+        if (!Directory.Exists(root))
+            return (0, 0, 0);
+
+        var items = new List<(string LocalPath, string? MetaPath, string Name, bool Pinned)>();
+        foreach (string dir in Directory.EnumerateDirectories(root, "BackupSteamMRM*"))
+        {
+            BackupMetadata meta = ReadMetadata(dir);
+            items.Add((dir, null, Path.GetFileName(dir), meta.Pinned));
+        }
+        foreach (string arch in EnumerateArchiveBackups(root))
+        {
+            string metaPath = Path.ChangeExtension(arch, ".meta.json");
+            BackupMetadata meta = File.Exists(metaPath)
+                ? (JsonSerializer.Deserialize<BackupMetadata>(File.ReadAllText(metaPath), JsonOptions) ?? new BackupMetadata())
+                : new BackupMetadata();
+            items.Add((arch, File.Exists(metaPath) ? metaPath : null, Path.GetFileName(arch), meta.Pinned));
+        }
+
+        if (items.Count == 0)
+            return (0, 0, 0);
+
+        bool deleteLocal = string.Equals(_settings.TeleDiscoMode, "teledisco", StringComparison.OrdinalIgnoreCase);
+        int uploaded = 0, skipped = 0, failed = 0;
+
+        for (int i = 0; i < items.Count; i++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var it = items[i];
+            progress?.Report($"A sincronizar ({i + 1}/{items.Count}): {it.Name}...");
+            var (ok, wasSkipped) = await TeleDiscoBridge.UploadBackupAsync(
+                it.LocalPath,
+                it.MetaPath,
+                _settings.TeleDiscoRemoteDir,
+                it.Name,
+                it.Pinned,
+                deleteLocal,
+                skipIfExists: true,
+                cancellationToken);
+            if (!ok) failed++;
+            else if (wasSkipped) skipped++;
+            else uploaded++;
+        }
+
+        return (uploaded, skipped, failed);
+    }
+
+    public void ReloadTeleDiscoSettingsFromDiskIfChanged()
+    {
+        try
+        {
+            if (!File.Exists(_settingsFile)) return;
+            var disk = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(_settingsFile), JsonOptions);
+            if (disk is null) return;
+            if (!string.IsNullOrWhiteSpace(disk.TeleDiscoMode) &&
+                !string.Equals(disk.TeleDiscoMode, _settings.TeleDiscoMode, StringComparison.OrdinalIgnoreCase))
+            {
+                _settings.TeleDiscoMode = disk.TeleDiscoMode;
+            }
+            if (!string.IsNullOrWhiteSpace(disk.TeleDiscoRemoteDir))
+                _settings.TeleDiscoRemoteDir = disk.TeleDiscoRemoteDir;
+            _settings.TeleDiscoSyncCleanup = disk.TeleDiscoSyncCleanup;
+        }
+        catch { }
     }
 
     public void OpenBackupFolder()
@@ -693,14 +806,20 @@ internal sealed class BackupService
             cancellationToken.ThrowIfCancellationRequested();
             if (File.Exists(item.Path)) // Archive
             {
+                string fileName = Path.GetFileName(item.Path);
                 File.Delete(item.Path);
                 string metaPath = Path.ChangeExtension(item.Path, ".meta.json");
                 if (File.Exists(metaPath))
                     File.Delete(metaPath);
+                if (!string.Equals(_settings.TeleDiscoMode, "local", StringComparison.OrdinalIgnoreCase) && _settings.TeleDiscoSyncCleanup)
+                    await TeleDiscoBridge.NotifyCleanupAsync(_settings.TeleDiscoRemoteDir, fileName, cancellationToken);
             }
             else if (Directory.Exists(item.Path)) // Directory
             {
+                string dirName = Path.GetFileName(item.Path);
                 DeleteDirectoryTree(item.Path);
+                if (!string.Equals(_settings.TeleDiscoMode, "local", StringComparison.OrdinalIgnoreCase) && _settings.TeleDiscoSyncCleanup)
+                    await TeleDiscoBridge.NotifyCleanupAsync(_settings.TeleDiscoRemoteDir, dirName, cancellationToken);
             }
         }
         await Task.CompletedTask;

@@ -26,8 +26,8 @@
                                    HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                         <StackPanel Margin="11,1,0,0" VerticalAlignment="Center">
-                            <TextBlock Text="STEAM TOOLKIT" FontWeight="Bold" FontSize="12" Foreground="#AFC2E5"/>
-                            <TextBlock Text="MRM" FontSize="18" FontWeight="Bold"/>
+                            <TextBlock Text="STEAM TOOLKIT" FontWeight="Bold" FontSize="11.5" Foreground="#C4B5FD"/>
+                            <TextBlock Text="MRM" FontSize="18" FontWeight="Bold" Foreground="#FFFFFF"/>
                         </StackPanel>
                     </StackPanel>
                     <TextBlock Text="ESPAÇO DE TRABALHO" FontSize="10" FontWeight="Bold"
@@ -37,6 +37,13 @@
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="▣" Foreground="{DynamicResource AccentBrush}" FontSize="17" Width="27"/>
                             <TextBlock Text="Backups" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton x:Name="SyncNav" GroupName="Navigation" Click="SyncNav_Click"
+                         Style="{StaticResource NavItemStyle}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="☁" Foreground="{DynamicResource MutedBrush}" FontSize="16" Width="27"/>
+                            <TextBlock Text="Sincronização" VerticalAlignment="Center"/>
                         </StackPanel>
                     </RadioButton>
                     <RadioButton x:Name="SettingsNav" GroupName="Navigation" Click="SettingsNav_Click"
@@ -49,20 +56,20 @@
                 </StackPanel>
 
                 <StackPanel DockPanel.Dock="Bottom" Margin="2,18,2,0">
-                    <Border Background="#10192A" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
-                            CornerRadius="10" Padding="12" Margin="0,0,0,12">
+                    <Border Background="#18132B" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                            CornerRadius="12" Padding="13" Margin="0,0,0,12">
                         <StackPanel>
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,7">
                                 <Ellipse x:Name="StatusDot" Width="8" Height="8" Fill="{DynamicResource GreenBrush}"
                                          VerticalAlignment="Center" Margin="0,0,8,0"/>
-                                <TextBlock x:Name="SteamStatusText" Text="A verificar Steam..." FontSize="11"
-                                           Foreground="{DynamicResource MutedBrush}"/>
+                                <TextBlock x:Name="SteamStatusText" Text="A verificar Steam..." FontSize="11.5"
+                                           FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}"/>
                             </StackPanel>
                             <TextBlock Text="A monitorização automática funciona enquanto a aplicação estiver aberta."
-                                       TextWrapping="Wrap" FontSize="10" Foreground="#74839B" LineHeight="15"/>
+                                       TextWrapping="Wrap" FontSize="10.5" Foreground="{DynamicResource MutedBrush}" LineHeight="15"/>
                         </StackPanel>
                     </Border>
-                    <TextBlock Text="STEAM TOOLKIT MRM  ·  WINDOWS" FontSize="9" Foreground="#65738A"
+                    <TextBlock Text="STEAM TOOLKIT MRM  ·  WINDOWS" FontSize="9.5" Foreground="{DynamicResource FaintBrush}"
                                HorizontalAlignment="Center"/>
                 </StackPanel>
             </DockPanel>
@@ -71,6 +78,7 @@
         <Grid Grid.Column="1" Margin="30,25,30,20">
             <Grid x:Name="BackupsView">
                 <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
@@ -114,9 +122,14 @@
                     </StackPanel>
                 </DockPanel>
 
-                <Border Grid.Row="1" Background="{DynamicResource BannerBrush}"
-                        BorderBrush="{DynamicResource BannerBorderBrush}" BorderThickness="1"
-                        CornerRadius="12" Padding="18" Margin="0,0,0,18">
+                <Border Grid.Row="1" BorderBrush="{DynamicResource BannerBorderBrush}" BorderThickness="1"
+                        CornerRadius="14" Padding="20" Margin="0,0,0,18">
+                    <Border.Background>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                            <GradientStop Color="#231942" Offset="0"/>
+                            <GradientStop Color="#161229" Offset="1"/>
+                        </LinearGradientBrush>
+                    </Border.Background>
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
@@ -146,23 +159,60 @@
                     </Grid>
                 </Border>
 
-                <Grid Grid.Row="2" Margin="0,0,0,10">
+                <Grid Grid.Row="2" Margin="0,0,0,16">
                     <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="12"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="12"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Border Grid.Column="0" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrush}"
+                            BorderThickness="1" CornerRadius="12" Padding="15,12">
+                        <StackPanel>
+                            <TextBlock Text="TOTAL DE BACKUPS" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource MutedBrush}"/>
+                            <TextBlock x:Name="StatTotalText" Text="0" FontSize="22" FontWeight="Bold" Foreground="#FFFFFF" Margin="0,4,0,0"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Grid.Column="2" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrush}"
+                            BorderThickness="1" CornerRadius="12" Padding="15,12">
+                        <StackPanel>
+                            <TextBlock Text="FIXADOS (PROTEGIDOS)" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource MutedBrush}"/>
+                            <TextBlock x:Name="StatPinnedText" Text="0" FontSize="22" FontWeight="Bold" Foreground="#C4B5FD" Margin="0,4,0,0"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Grid.Column="4" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrush}"
+                            BorderThickness="1" CornerRadius="12" Padding="15,12">
+                        <StackPanel>
+                            <TextBlock Text="ESPAÇO EM DISCO" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource MutedBrush}"/>
+                            <TextBlock x:Name="StatSizeText" Text="0 MB" FontSize="22" FontWeight="Bold" Foreground="#A78BFA" Margin="0,4,0,0"/>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <Grid Grid.Row="3" Margin="0,0,0,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,16,0">
                         <TextBlock Text="Histórico de backups" FontSize="16" FontWeight="SemiBold"
                                    VerticalAlignment="Center"/>
-                        <Border Background="#202D43" CornerRadius="10" Padding="8,2" Margin="10,0,0,0"
+                        <Border Background="#2A204D" BorderBrush="#4C388C" BorderThickness="1"
+                                CornerRadius="10" Padding="9,2" Margin="10,0,0,0"
                                 VerticalAlignment="Center" HorizontalAlignment="Left"
-                                MinWidth="24" Height="20">
-                            <TextBlock x:Name="BackupCountText" Text="0" FontSize="11"
-                                       Foreground="#C3D0E4" HorizontalAlignment="Center"
+                                MinWidth="26" Height="21">
+                            <TextBlock x:Name="BackupCountText" Text="0" FontSize="11" FontWeight="SemiBold"
+                                       Foreground="#DDD6FE" HorizontalAlignment="Center"
                                        VerticalAlignment="Center"/>
                         </Border>
                     </StackPanel>
-                    <Button Grid.Column="1" Click="Refresh_Click" HorizontalAlignment="Right"
+                    <TextBox x:Name="BackupSearchTextBox" Grid.Column="1" MaxWidth="320" HorizontalAlignment="Right"
+                             Width="250" Margin="0,0,10,0" Padding="10,6" FontSize="12"
+                             VerticalContentAlignment="Center" TextChanged="BackupSearch_TextChanged"
+                             ToolTip="Filtrar backups por nome ou data"/>
+                    <Button Grid.Column="2" Click="Refresh_Click" HorizontalAlignment="Right"
                             VerticalAlignment="Center" Background="{DynamicResource PanelAltBrush}"
                             BorderBrush="{DynamicResource BorderBrush}" Padding="12,7" FontSize="11.5"
                             ToolTip="Atualiza a lista de backups">
@@ -173,15 +223,26 @@
                     </Button>
                 </Grid>
 
-                <Border Grid.Row="3" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}"
-                        BorderThickness="1" CornerRadius="12" Padding="10">
+                <Border Grid.Row="4" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}"
+                        BorderThickness="1" CornerRadius="14" Padding="10">
                     <Grid>
                         <ScrollViewer VerticalScrollBarVisibility="Auto">
                             <ItemsControl x:Name="BackupList">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Border Background="{DynamicResource CardBrush}" BorderBrush="#26354D"
-                                                BorderThickness="1" CornerRadius="9" Padding="13" Margin="2,2,2,8">
+                                        <Border CornerRadius="11" Padding="14,13" Margin="2,2,2,8" BorderThickness="1">
+                                            <Border.Style>
+                                                <Style TargetType="Border">
+                                                    <Setter Property="Background" Value="{DynamicResource CardBrush}"/>
+                                                    <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+                                                    <Style.Triggers>
+                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                            <Setter Property="Background" Value="#1E1933"/>
+                                                            <Setter Property="BorderBrush" Value="#5B44A8"/>
+                                                        </Trigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Border.Style>
                                             <Grid>
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="*"/>
@@ -190,41 +251,51 @@
                                                 <StackPanel VerticalAlignment="Center">
                                                     <StackPanel Orientation="Horizontal">
                                                         <TextBlock Text="{Binding Name}" FontWeight="SemiBold"
-                                                                   FontSize="13" TextTrimming="CharacterEllipsis"
-                                                                   MaxWidth="440" VerticalAlignment="Center"/>
-                                                        <TextBlock Text="  ◆" Foreground="{DynamicResource AccentBrush}"
-                                                                   VerticalAlignment="Center"
-                                                                   Visibility="{Binding Pinned, Converter={StaticResource BooleanToVisibilityConverter}}"/>
-                                                        <Border Background="#17324A" BorderBrush="#2E5F8A"
+                                                                   FontSize="13.5" TextTrimming="CharacterEllipsis"
+                                                                   MaxWidth="420" VerticalAlignment="Center"/>
+                                                        <Border Background="#2B1E54" BorderBrush="#6D4ED8"
                                                                 BorderThickness="1" CornerRadius="6"
                                                                 Padding="7,1" Margin="8,0,0,0"
+                                                                VerticalAlignment="Center"
+                                                                Visibility="{Binding Pinned, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                                            <TextBlock Text="◆ Fixado" FontSize="9.5" FontWeight="SemiBold"
+                                                                       Foreground="#D8B4FE" VerticalAlignment="Center"/>
+                                                        </Border>
+                                                        <Border Background="#221C3F" BorderBrush="#4C3D85"
+                                                                BorderThickness="1" CornerRadius="6"
+                                                                Padding="7,1" Margin="6,0,0,0"
                                                                 VerticalAlignment="Center"
                                                                 ToolTip="Backup comprimido"
                                                                 Visibility="{Binding Compressed, Converter={StaticResource BooleanToVisibilityConverter}}">
                                                             <TextBlock Text="{Binding Converter={StaticResource CompressionBadgeConverter}}"
                                                                        FontSize="9.5" FontWeight="SemiBold"
-                                                                       Foreground="#8FD0FF" VerticalAlignment="Center"/>
+                                                                       Foreground="#C4B5FD" VerticalAlignment="Center"/>
                                                         </Border>
                                                     </StackPanel>
-                                                    <TextBlock Text="{Binding DateLabel}" Foreground="{DynamicResource MutedBrush}"
-                                                               FontSize="11" Margin="0,5,0,0"/>
-                                                    <TextBlock Text="{Binding SizeLabel}" Foreground="#7788A2"
-                                                               FontSize="10" Margin="0,3,0,0"/>
+                                                    <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                                                        <TextBlock Text="{Binding DateLabel}" Foreground="{DynamicResource MutedBrush}"
+                                                                   FontSize="11.5"/>
+                                                        <TextBlock Text="  ·  " Foreground="{DynamicResource FaintBrush}"
+                                                                   FontSize="11.5"/>
+                                                        <TextBlock Text="{Binding SizeLabel}" Foreground="#A78BFA"
+                                                                   FontSize="11.5" FontWeight="Medium"/>
+                                                    </StackPanel>
                                                 </StackPanel>
                                                 <WrapPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right">
                                                     <Button Content="{Binding Pinned, Converter={StaticResource PinLabelConverter}}" Tag="{Binding}"
-                                                            Click="PinBackup_Click" Margin="0,0,6,0" Padding="9,7" FontSize="11"/>
+                                                            Click="PinBackup_Click" Margin="0,0,6,0" Padding="10,7" FontSize="11.5"/>
                                                     <Button Content="Renomear" Tag="{Binding}" Click="RenameBackup_Click"
-                                                            Margin="0,0,6,0" Padding="9,7" FontSize="11"/>
+                                                            Margin="0,0,6,0" Padding="10,7" FontSize="11.5"/>
                                                     <Button Content="Restaurar" Tag="{Binding}" Click="RestoreBackup_Click"
-                                                            Background="#35264D" BorderBrush="#644A91" Margin="0,0,6,0" Padding="10,7" FontSize="11"/>
+                                                            Background="#4C2889" BorderBrush="#7C3AED" Foreground="#FFFFFF"
+                                                            Margin="0,0,6,0" Padding="11,7" FontSize="11.5"/>
                                                     <Button Content="Comprimir" Tag="{Binding}" Click="CompressBackup_Click"
-                                                            Background="#1E2B3F" BorderBrush="#2F466A"
-                                                            Margin="0,0,6,0" Padding="10,7" FontSize="11"
+                                                            Background="#221C3B" BorderBrush="#3E3466"
+                                                            Margin="0,0,6,0" Padding="10,7" FontSize="11.5"
                                                             Visibility="{Binding IsNotCompressed, Converter={StaticResource BooleanToVisibilityConverter}}"
                                                             ToolTip="Comprime este backup (protegido contra eliminação)"/>
                                                     <Button Content="Apagar" Tag="{Binding}" Click="DeleteBackup_Click"
-                                                            Background="#3A222C" BorderBrush="#5E3443" Foreground="#F6A7B2" Padding="9,7" FontSize="11"
+                                                            Background="#2E1624" BorderBrush="#6B2B45" Foreground="#FDA4AF" Padding="10,7" FontSize="11.5"
                                                             IsEnabled="{Binding IsProtectedFromDeletion, Converter={StaticResource InverseBooleanConverter}}"
                                                             ToolTip="Não é possível apagar backups fixados ou comprimidos manualmente"/>
                                                 </WrapPanel>
@@ -244,8 +315,8 @@
                         </StackPanel>
                     </Grid>
                 </Border>
-                <TextBlock x:Name="FooterText" Grid.Row="4" TextTrimming="CharacterEllipsis"
-                           Foreground="{DynamicResource MutedBrush}" FontSize="10" Margin="3,9,0,0"/>
+                <TextBlock x:Name="FooterText" Grid.Row="5" TextTrimming="CharacterEllipsis"
+                           Foreground="{DynamicResource MutedBrush}" FontSize="11" Margin="3,9,0,0"/>
             </Grid>
 
             <Grid x:Name="SettingsView" Visibility="Collapsed">
@@ -259,71 +330,87 @@
                                Foreground="{DynamicResource MutedBrush}" Margin="1,5,0,0"/>
                 </StackPanel>
                 <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
-                    <StackPanel>
-                        <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}"
-                                BorderThickness="1" CornerRadius="12" Padding="20" Margin="0,0,0,14">
-                            <StackPanel>
-                                <TextBlock Text="Automação" FontSize="15" FontWeight="SemiBold"/>
-                                <CheckBox x:Name="AutoBackupOnStartCheckBox"
-                                          Content="Criar backup automaticamente quando um jogo iniciar"
-                                          Margin="0,16,0,8"/>
-                                <CheckBox x:Name="AutoBackupOnCloseCheckBox"
-                                          Content="Criar backup automaticamente quando um jogo fechar"
-                                          Margin="0,0,0,4"/>
-                                <TextBlock Text="A monitorização usa o estado de execução da Steam e só funciona enquanto esta aplicação estiver aberta."
-                                           Foreground="{DynamicResource MutedBrush}" FontSize="11" TextWrapping="Wrap"
-                                           Margin="23,2,0,0"/>
-                            </StackPanel>
-                        </Border>
-                        <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}"
-                                BorderThickness="1" CornerRadius="12" Padding="20" Margin="0,0,0,14">
-                            <StackPanel>
-                                <TextBlock Text="Arranque do Windows" FontSize="15" FontWeight="SemiBold"/>
-                                <CheckBox x:Name="StartWithWindowsCheckBox" Content="Executar com o Windows"
-                                          Margin="0,16,0,8"/>
-                                <CheckBox x:Name="StartMinimizedToTrayCheckBox"
-                                          Content="Iniciar minimizado na bandeja do sistema"
-                                          Margin="0,0,0,4"/>
-                            </StackPanel>
-                        </Border>
-                        <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}"
-                                BorderThickness="1" CornerRadius="12" Padding="20" Margin="0,0,0,14">
-                            <StackPanel>
-                                <TextBlock Text="Idioma" FontSize="15" FontWeight="SemiBold"/>
-                                <TextBlock Text="Idioma da aplicação" Foreground="{DynamicResource MutedBrush}"
-                                           FontSize="11" Margin="0,8,0,8"/>
-                                <ComboBox x:Name="LanguageComboBox" Width="220" HorizontalAlignment="Left"
-                                          VerticalContentAlignment="Center">
-                                    <ComboBoxItem Content="Português"/>
-                                    <ComboBoxItem Content="English"/>
-                                    <ComboBoxItem Content="Español"/>
-                                    <ComboBoxItem Content="Русский"/>
-                                </ComboBox>
-                            </StackPanel>
-                        </Border>
-                        <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}"
-                                BorderThickness="1" CornerRadius="12" Padding="20" Margin="0,0,0,14">
-                            <StackPanel>
-                                <TextBlock Text="Aparência" FontSize="15" FontWeight="SemiBold"/>
-                                <TextBlock Text="Escolhe uma cor na grelha ou escreve o seu código hexadecimal."
-                                           Foreground="{DynamicResource MutedBrush}" FontSize="11" Margin="0,8,0,10"/>
-                                <StackPanel Orientation="Horizontal">
-                                    <Button x:Name="AccentPickerButton" Click="AccentPicker_Click"
-                                            Width="34" Height="34" Padding="0" Margin="0,0,10,0"
-                                            Background="Transparent" BorderBrush="{DynamicResource BorderBrush}"
-                                            ToolTip="Clica para abrir a grelha de cores">
-                                        <Border x:Name="AccentPreview" Width="24" Height="24" CornerRadius="5"
-                                                Background="{DynamicResource AccentBrush}"/>
-                                    </Button>
-                                    <TextBox x:Name="PrimaryColorTextBox" Width="125" MaxLength="7"
-                                             VerticalContentAlignment="Center" TextChanged="PrimaryColorTextChanged"/>
+                    <StackPanel Margin="0,0,8,16">
+                        <Grid Margin="0,0,0,14">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="14"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Border Grid.Column="0" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}"
+                                    BorderThickness="1" CornerRadius="14" Padding="20">
+                                <StackPanel>
+                                    <TextBlock Text="Automação" FontSize="15" FontWeight="SemiBold" Foreground="#C4B5FD"/>
+                                    <CheckBox x:Name="AutoBackupOnStartCheckBox"
+                                              Content="Criar backup quando um jogo iniciar"
+                                              Margin="0,14,0,10"/>
+                                    <CheckBox x:Name="AutoBackupOnCloseCheckBox"
+                                              Content="Criar backup quando um jogo fechar"
+                                              Margin="0,0,0,6"/>
+                                    <TextBlock Text="Funciona automaticamente enquanto a aplicação estiver aberta."
+                                               Foreground="{DynamicResource MutedBrush}" FontSize="11" TextWrapping="Wrap"
+                                               Margin="28,2,0,0"/>
                                 </StackPanel>
-                            </StackPanel>
-                        </Border>
+                            </Border>
+                            <Border Grid.Column="2" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}"
+                                    BorderThickness="1" CornerRadius="14" Padding="20">
+                                <StackPanel>
+                                    <TextBlock Text="Arranque do Windows" FontSize="15" FontWeight="SemiBold" Foreground="#C4B5FD"/>
+                                    <CheckBox x:Name="StartWithWindowsCheckBox" Content="Executar com o Windows"
+                                              Margin="0,14,0,10"/>
+                                    <CheckBox x:Name="StartMinimizedToTrayCheckBox"
+                                              Content="Iniciar minimizado na bandeja do sistema"
+                                              Margin="0,0,0,4"/>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+
+                        <Grid Margin="0,0,0,14">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="14"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Border Grid.Column="0" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}"
+                                    BorderThickness="1" CornerRadius="14" Padding="20">
+                                <StackPanel>
+                                    <TextBlock Text="Idioma" FontSize="15" FontWeight="SemiBold" Foreground="#C4B5FD"/>
+                                    <TextBlock Text="Idioma da aplicação" Foreground="{DynamicResource MutedBrush}"
+                                               FontSize="11" Margin="0,8,0,10"/>
+                                    <ComboBox x:Name="LanguageComboBox" Width="220" HorizontalAlignment="Left"
+                                              VerticalContentAlignment="Center">
+                                        <ComboBoxItem Content="Português"/>
+                                        <ComboBoxItem Content="English"/>
+                                        <ComboBoxItem Content="Español"/>
+                                        <ComboBoxItem Content="Русский"/>
+                                    </ComboBox>
+                                </StackPanel>
+                            </Border>
+                            <Border Grid.Column="2" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}"
+                                    BorderThickness="1" CornerRadius="14" Padding="20">
+                                <StackPanel>
+                                    <TextBlock Text="Aparência" FontSize="15" FontWeight="SemiBold" Foreground="#C4B5FD"/>
+                                    <TextBlock Text="Escolhe uma cor na grelha ou escreve o código hexadecimal."
+                                               Foreground="{DynamicResource MutedBrush}" FontSize="11" Margin="0,8,0,10"/>
+                                    <StackPanel Orientation="Horizontal">
+                                        <Button x:Name="AccentPickerButton" Click="AccentPicker_Click"
+                                                Width="36" Height="36" Padding="0" Margin="0,0,10,0"
+                                                Background="Transparent" BorderBrush="{DynamicResource BorderBrush}"
+                                                ToolTip="Clica para abrir a grelha de cores">
+                                            <Border x:Name="AccentPreview" Width="24" Height="24" CornerRadius="6"
+                                                    Background="{DynamicResource AccentBrush}"/>
+                                        </Button>
+                                        <TextBox x:Name="PrimaryColorTextBox" Width="125" MaxLength="7"
+                                                 VerticalContentAlignment="Center" TextChanged="PrimaryColorTextChanged"/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+
                         <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}"
-                                BorderThickness="1" CornerRadius="12" Padding="20" Margin="0,0,0,14">
+                                BorderThickness="1" CornerRadius="14" Padding="20" Margin="0,0,0,14">
                             <StackPanel>
-                                <TextBlock Text="Armazenamento" FontSize="15" FontWeight="SemiBold"/>
+                                <TextBlock Text="Armazenamento e Histórico" FontSize="15" FontWeight="SemiBold" Foreground="#C4B5FD"/>
                                 <TextBlock Text="Pasta dos backups (deixa vazio para usar a pasta backups junto da aplicação)"
                                            Foreground="{DynamicResource MutedBrush}" FontSize="11" Margin="0,8,0,8"/>
                                 <Grid>
@@ -342,19 +429,16 @@
                                 <TextBlock x:Name="BackupPathDescription"
                                            Text="O caminho será usado a partir do próximo backup."
                                            Foreground="{DynamicResource MutedBrush}" FontSize="11"
-                                           TextWrapping="Wrap" Margin="0,12,0,0"/>
-                            </StackPanel>
-                        </Border>
-                        <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}"
-                                BorderThickness="1" CornerRadius="12" Padding="20" Margin="0,0,0,14">
-                            <StackPanel>
-                                <TextBlock Text="Histórico" FontSize="15" FontWeight="SemiBold"/>
-                                <TextBlock Text="Limite de backups automáticos e manuais não fixados"
-                                           Foreground="{DynamicResource MutedBrush}" FontSize="11" Margin="0,8,0,10"/>
-                                <TextBox x:Name="BackupLimitTextBox" Width="100" HorizontalAlignment="Left"
-                                         VerticalContentAlignment="Center"/>
-                                <TextBlock Text="Backups fixados são preservados mesmo quando o limite é atingido."
-                                           Foreground="{DynamicResource MutedBrush}" FontSize="11" Margin="0,9,0,0"/>
+                                           TextWrapping="Wrap" Margin="0,10,0,14"/>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="Limite de backups não fixados:" Foreground="{DynamicResource MutedBrush}"
+                                               FontSize="12" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                    <TextBox x:Name="BackupLimitTextBox" Width="88" HorizontalAlignment="Left"
+                                             VerticalContentAlignment="Center"/>
+                                    <TextBlock Text="Backups fixados nunca são apagados automaticamente."
+                                               Foreground="{DynamicResource MutedBrush}" FontSize="11"
+                                               VerticalAlignment="Center" Margin="14,0,0,0"/>
+                                </StackPanel>
                             </StackPanel>
                         </Border>
 
@@ -391,6 +475,111 @@
                                 Background="{DynamicResource SuccessBrush}"
                                 BorderBrush="{DynamicResource SuccessBorderBrush}"
                                 Foreground="#FFFFFF" HorizontalAlignment="Right" Padding="18,11"/>
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
+
+            <Grid x:Name="SyncView" Visibility="Collapsed">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel MaxWidth="760" HorizontalAlignment="Left" Margin="0,2,12,20">
+                        <TextBlock Text="Sincronização" FontSize="26" FontWeight="Bold"/>
+                        <TextBlock Text="Integra os teus backups da Steam com o TeleDisco MRM, mantendo backups fixados sempre protegidos."
+                                   Foreground="{DynamicResource MutedBrush}" Margin="1,5,0,22" TextWrapping="Wrap"/>
+
+                        <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrush}"
+                                BorderThickness="1" CornerRadius="14" Padding="18" Margin="0,0,0,16">
+                            <StackPanel>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Ellipse x:Name="TeleDiscoStatusDot" Width="10" Height="10" Fill="#6F688A"
+                                                 VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                        <TextBlock Text="Ligação com TeleDisco MRM" FontSize="15" FontWeight="SemiBold"
+                                                   Foreground="#C4B5FD" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                    <Button x:Name="SyncTeleDiscoButton" Grid.Column="1"
+                                            Content="Sincronizar com TeleDisco" Click="SyncTeleDiscoButton_Click"
+                                            Padding="14,7"/>
+                                </Grid>
+                                <TextBlock x:Name="TeleDiscoStatusText"
+                                           Text="A verificar ligação com o TeleDisco MRM..."
+                                           Foreground="{DynamicResource MutedBrush}" FontSize="12"
+                                           TextWrapping="Wrap" Margin="0,10,0,0"/>
+                                <ProgressBar x:Name="TeleDiscoSyncProgressBar" Height="6" Margin="0,12,0,0"
+                                             IsIndeterminate="True" Visibility="Collapsed"
+                                             Foreground="{DynamicResource AccentBrush}" Background="#241C44"
+                                             BorderThickness="0"/>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrush}"
+                                BorderThickness="1" CornerRadius="14" Padding="18" Margin="0,0,0,16">
+                            <StackPanel>
+                                <Grid Margin="0,0,0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Estado da sincronização dos backups" FontSize="15" FontWeight="SemiBold"
+                                               Foreground="#C4B5FD" VerticalAlignment="Center"/>
+                                    <Border x:Name="SyncSummaryBadge" Grid.Column="1" Background="#241C44"
+                                            BorderBrush="#4C388C" BorderThickness="1" CornerRadius="10" Padding="10,3">
+                                        <TextBlock x:Name="SyncSummaryBadgeText" Text="A verificar..." FontSize="11"
+                                                   FontWeight="SemiBold" Foreground="#DDD6FE"/>
+                                    </Border>
+                                </Grid>
+                                <Border Background="{DynamicResource WindowBrush}" BorderBrush="{DynamicResource BorderBrush}"
+                                        BorderThickness="1" CornerRadius="10" Padding="8" MaxHeight="200">
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                        <StackPanel x:Name="TeleDiscoSyncChecklistPanel"/>
+                                    </ScrollViewer>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrush}"
+                                BorderThickness="1" CornerRadius="14" Padding="18" Margin="0,0,0,16">
+                            <StackPanel>
+                                <TextBlock Text="Destino e organização na nuvem" FontSize="15" FontWeight="SemiBold"
+                                           Foreground="#C4B5FD" Margin="0,0,0,12"/>
+                                <Grid Margin="0,0,0,14">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="14"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="Destino dos backups:" Foreground="{DynamicResource MutedBrush}"
+                                                   FontSize="11" Margin="0,0,0,6"/>
+                                        <ComboBox x:Name="TeleDiscoModeComboBox">
+                                            <ComboBoxItem Tag="local" Content="Só no PC (padrão)"/>
+                                            <ComboBoxItem Tag="both" Content="PC + TeleDisco (clone nos dois)"/>
+                                            <ComboBoxItem Tag="teledisco" Content="Só no TeleDisco (envia e remove do PC)"/>
+                                        </ComboBox>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="Pasta no TeleDisco:" Foreground="{DynamicResource MutedBrush}"
+                                                   FontSize="11" Margin="0,0,0,6"/>
+                                        <TextBox x:Name="TeleDiscoRemoteDirTextBox" Text="/SteamBackups"/>
+                                    </StackPanel>
+                                </Grid>
+                                <CheckBox x:Name="TeleDiscoSyncCleanupCheckBox"
+                                          Content="Sincronizar limpeza automática no TeleDisco (nunca apaga backups fixados)"
+                                          IsChecked="True" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Border>
+
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <Button x:Name="SyncExistingBackupsButton" Content="Enviar backups existentes agora"
+                                    Click="SyncExistingBackups_Click" Padding="14,11" Margin="0,0,10,0"/>
+                            <Button x:Name="SaveSyncSettingsButton" Content="Guardar sincronização" Click="SaveSettings_Click"
+                                    Background="{DynamicResource SuccessBrush}"
+                                    BorderBrush="{DynamicResource SuccessBorderBrush}"
+                                    Foreground="#FFFFFF" Padding="18,11"/>
+                        </StackPanel>
                     </StackPanel>
                 </ScrollViewer>
             </Grid>

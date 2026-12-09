@@ -41,6 +41,15 @@ internal sealed class AppSettings
     [JsonPropertyName("compression_format")]
     public string CompressionFormat { get; set; } = "zip"; // "zip" or "7z"
 
+    [JsonPropertyName("TeleDiscoMode")]
+    public string TeleDiscoMode { get; set; } = "local"; // "local" | "both" | "teledisco"
+
+    [JsonPropertyName("TeleDiscoRemoteDir")]
+    public string TeleDiscoRemoteDir { get; set; } = "/SteamBackups";
+
+    [JsonPropertyName("TeleDiscoSyncCleanup")]
+    public bool TeleDiscoSyncCleanup { get; set; } = true;
+
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? AdditionalData { get; set; }
 }

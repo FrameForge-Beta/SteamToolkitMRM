@@ -1,6 +1,6 @@
 #define AppName "Steam Toolkit MRM"
-#define AppVersion "1.0.0"
-#define AppPublisher "TheKillerMRM"
+#define AppVersion "6.0.0"
+#define AppPublisher "FrameForge-Beta / TheKillerMRM"
 #define AppExeName "SteamToolkitMRM.exe"
 
 [Setup]
@@ -15,7 +15,7 @@ PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64
 OutputDir=..\WindowsApp\Instalador
-OutputBaseFilename=SteamToolkitMRM-Setup
+OutputBaseFilename=SteamToolkitMRM-V6-Setup
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
