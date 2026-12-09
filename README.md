@@ -1,62 +1,123 @@
-# Steam Toolkit MRM (V6)
+<div align="center">
 
-**Aplicativo nativo para Windows (WPF / .NET 10) para criar, gerir, comprimir, restaurar e sincronizar na nuvem os teus backups da Steam e Lua Tools.**
+# 🎮 Steam Toolkit MRM
 
-O **Steam Toolkit MRM** funciona de forma 100% independente no Windows (sem precisar de plugins externos), com interface moderna em tema escuro violeta, monitorização automática da Steam em segundo plano e integração nativa com o **TeleDisco MRM**.
+**O teu progresso na Steam, sempre protegido.**
 
-![Interface do Steam Toolkit MRM V6](./docs/screenshot-v6.jpg)
+**Aplicativo nativo para Windows de backup automático, compressão inteligente, gestão de versões fixadas e sincronização na nuvem com o TeleDisco MRM.**
+
+[![Versão](https://img.shields.io/badge/Versão-V6_(6.0.0)-8B5CF6?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/FrameForge-Beta/SteamToolkitMRM/releases/latest)
+[![Plataforma](https://img.shields.io/badge/.NET-10.0_WPF-512BD4?style=for-the-badge&logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
+[![Linguagem](https://img.shields.io/badge/Linguagem-C%23_%2F_XAML-7C3AED?style=for-the-badge&logo=csharp&logoColor=white)](https://learn.microsoft.com/dotnet/csharp/)
+[![TeleDisco Sync](https://img.shields.io/badge/TeleDisco_MRM-Sincronia_Nativa-2AABEE?style=for-the-badge&logo=telegram&logoColor=white)](https://github.com/FrameForge-Beta/TeleDisco-MRM)
+
+<br/>
+
+<img src="docs/screenshot-v6.jpg" alt="Steam Toolkit MRM V6 - Painel Principal" width="900" style="border-radius: 10px; box-shadow: 0 4px 20px rgba(0,0,0,0.5);" />
+
+</div>
 
 ---
 
-## Download (V6)
+## 📖 Sobre o Projeto
 
-Baixe a versão mais recente em [GitHub Releases](https://github.com/FrameForge-Beta/SteamToolkitMRM/releases/latest):
-
-- **Instalador Windows (`SteamToolkitMRM-V6-Setup.exe`):** Instalação rápida e autossuficiente (não precisa instalar o .NET à parte) com atalho opcional na área de trabalho e desinstalador integrado.
-- **Versão Portátil (`SteamToolkitMRM-V6-Portatil.zip`):** Basta extrair e abrir `SteamToolkitMRM.exe` em qualquer pasta ou pen drive.
+O **Steam Toolkit MRM** é uma aplicação nativa de ambiente de trabalho para Windows (**C# / .NET 10 / WPF**) criada para proteger automaticamente os dados da tua biblioteca **Steam** e **Lua Tools**. Funciona de forma 100% independente (sem depender de plugins externos), com interface moderna em tema obsidiana-violeta, monitorização silenciosa em segundo plano e integração nativa na nuvem com o **[TeleDisco MRM](https://github.com/FrameForge-Beta/TeleDisco-MRM)**.
 
 ---
 
-## Funcionalidades Principais
+## ✨ Novidades e Funcionalidades Principais (V6)
 
-### Gestão e Automação de Backups
-- **Backup completo da Steam:** Guarda `userdata`, `appcache/stats` e `depotcache`, preservando o formato compatível `BackupSteamMRM-*`.
-- **Monitorização automática:** Cria backups automaticamente ao **iniciar** e/ou ao **fechar** qualquer jogo da Steam enquanto o app estiver aberto (incluindo minimizado na bandeja).
-- **Dashboard e pesquisa instantânea:** Painel superior com **Total de backups**, **Fixados (protegidos)** e **Espaço em disco**, além de barra de pesquisa rápida por nome ou data.
-- **Proteção contra apagamento (`◆ Fixado`):** Fixe backups importantes para que nunca sejam removidos pela limpeza automática de limite de histórico.
-- **Restauração segura:** Restaura qualquer backup (pasta ou arquivo comprimido) mantendo intactos ficheiros não relacionados.
-- **Renomeação personalizada:** Dê nomes fáceis de identificar aos seus backups (ex.: antes de atualizar um jogo ou instalar mods).
+### 1. 💾 Backups Automáticos e Dashboard Inteligente (`Backups`)
+- **Cópia completa da Steam:** Protege `userdata`, `appcache/stats` e `depotcache`, mantendo compatibilidade total com o formato `BackupSteamMRM-*`.
+- **Monitorização automática de jogos:** Cria backups sozinho ao **iniciar** e/ou ao **fechar** qualquer jogo na Steam enquanto o app estiver aberto (inclusive minimizado na bandeja).
+- **Dashboard em tempo real:** 3 cartões de resumo no topo com **Total de backups**, **Fixados (protegidos)** e **Espaço em disco**.
+- **Pesquisa instantânea:** Filtra todo o histórico de backups por nome ou data em tempo real.
+- **Gestão completa:** Fixa (`◆ Fixado`), renomeia, restaura (preservando ficheiros não relacionados) ou apaga backups com 1 clique.
 
-### Compressão Inteligente (ZIP e 7Z)
-- **Compressão automática ou manual:** Comprima backups em `.zip` ou `.7z` para economizar espaço em disco.
-- **Proteção extra:** Backups comprimidos manualmente são automaticamente marcados como protegidos contra eliminação.
+### 2. 📦 Compressão Inteligente (ZIP e 7Z)
+- **Automática ou manual:** Comprime backups em `.zip` ou `.7z` para poupar espaço em disco.
+- **Proteção contra eliminação:** Backups fixados ou comprimidos manualmente ficam protegidos contra a limpeza automática de limite de histórico.
 
-### Sincronização na Nuvem com TeleDisco MRM (Aba `☁ Sincronização`)
+### 3. ☁️ Sincronização na Nuvem com TeleDisco MRM (`Sincronização`)
+- **Aba dedicada exclusiva:** Liga o Steam Toolkit MRM diretamente ao **[TeleDisco MRM](https://github.com/FrameForge-Beta/TeleDisco-MRM)** através de ponte local segura.
 - **3 modos de destino:**
   - **Só no PC** (armazenamento local padrão).
-  - **PC + TeleDisco** (mantém cópia local e clone automático no TeleDisco MRM).
-  - **Só no TeleDisco** (envia para a nuvem e remove a cópia local após confirmação para liberar espaço em disco).
-- **Reconexão e envio automático:** Assim que a sincronia for ativada uma vez, o app reconecta automaticamente quando o TeleDisco MRM abrir e envia backups existentes sem duplicar.
-- **Backups fixados protegidos na nuvem:** O estado `◆ Fixado` é sincronizado com o TeleDisco MRM — backups fixados **nunca** são apagados pela limpeza automática.
-- **Painel visual de sincronização:** Indicador de ligação em tempo real, barra de progresso e checklist individual mostrando cada backup (`✓ No TeleDisco`, `⏳ Pendente` e `◆ Fixado`).
+  - **PC + TeleDisco** (mantém cópia local e clone automático na nuvem).
+  - **Só no TeleDisco** (envia para o TeleDisco e remove do PC após confirmação para poupar espaço).
+- **Envio automático e reconexão contínua:** Assim que ativares a sincronia uma vez, o app reconecta automaticamente quando o TeleDisco abrir e envia backups existentes sem duplicar.
+- **Backups fixados imunes na nuvem:** O estado `◆ Fixado` é sincronizado com o TeleDisco — backups fixados **nunca** são apagados pela limpeza automática.
+- **Checklist visual em tempo real:** Indicador de ligação (verde/amarelo/cinza), barra de progresso e lista individual de cada backup (`✓ No TeleDisco`, `⏳ Pendente`, `◆ Fixado`).
 
-### Personalização e Sistema
-- **Interface moderna:** Tema escuro obsidiana-violeta com seletor de cor de destaque personalizada.
+### 4. 🎨 Interface Moderna e Personalização (`Definições`)
+- **Tema Obsidiana-Violeta:** Interface redesenhada com caixas de seleção vetoriais arredondadas, cartões organizados em 2 colunas e seletor de cor de destaque personalizada.
 - **Multi-idioma:** Português, English, Español e Русский.
-- **Arranque com o Windows e bandeja:** Opção para iniciar com o Windows minimizado na bandeja do sistema.
-- **Integração com Ludusavi:** Botão rápido para abrir o utilitário Ludusavi incluído no pacote.
+- **Sistema & Utilidades:** Arranque com o Windows minimizado na bandeja do sistema e acesso direto ao utilitário **Ludusavi** incluído.
 
 ---
 
-## Compilar e Testar
+## 🛠️ Tecnologias Utilizadas
 
-Requisitos: **.NET 10 SDK**, **Inno Setup 6** e acesso à internet (para transferir e validar o SHA-256 oficial do Ludusavi).
+| Componente | Tecnologia | Descrição |
+|---|---|---|
+| **Runtime & Linguagem** | **C# · .NET 10.0 (Windows)** | Código nativo assíncrono, rápido e autossuficiente (`win-x64`). |
+| **Interface Gráfica** | **WPF / XAML** | UI escura obsidiana-violeta moderna com controlos customizados. |
+| **Ponte na Nuvem** | **HTTP Local (`127.0.0.1` + Bearer Token)** | Comunicação segura e leve com o **TeleDisco MRM**. |
+| **Saves de Jogos** | **Ludusavi (embutido)** | Utilitário complementar verificado por SHA-256 oficial. |
+| **Empacotamento** | **Inno Setup 6 (LZMA2) · ZIP** | Instalador Windows sem precisar instalar .NET + versão portátil. |
+
+---
+
+## 📁 Estrutura do Projeto
+
+```text
+SteamToolkitMRM/
+├── docs/                  # Captura de ecrã da interface V6
+├── installer/             # Script Inno Setup 6 (SteamToolkitMRM.iss)
+├── native/                # Aplicação Windows WPF em C# (.NET 10)
+│   ├── App.xaml           # Paleta obsidiana-violeta e estilos globais
+│   ├── BackupService.cs   # Motor de backup, compressão, limpeza e sync
+│   ├── MainWindow.xaml    # Interface principal (Backups, Sincronização, Definições)
+│   ├── Models.cs          # Modelos de configurações e metadados (Pinned)
+│   ├── TeleDiscoBridge.cs # Cliente HTTP local para o TeleDisco MRM
+│   └── Localization.cs    # Suporte multi-idioma (PT / EN / ES / RU)
+├── native.tests/          # Testes automatizados do motor de backup
+└── build-distributions.ps1# Script oficial de build (Portátil + Instalador)
+```
+
+---
+
+## 🛡️ Segurança e Proteção dos Backups
+
+- ✔️ **Restauração não destrutiva:** Restaura apenas as pastas do backup, preservando outros ficheiros da Steam.
+- ✔️ **Proteção dupla para fixados (`◆ Fixado`):** Nem a limpeza local nem a limpeza no TeleDisco apagam backups fixados.
+- ✔️ **Sem injeção nem plugins:** Funciona como app nativo do Windows sem modificar processos nem ficheiros executáveis da Steam.
+
+---
+
+## 🚀 Como Instalar ou Compilar
+
+### Opção 1: Instalador Oficial (Recomendado)
+1. Acede às [Releases](https://github.com/FrameForge-Beta/SteamToolkitMRM/releases/latest).
+2. Transfere e executa **`SteamToolkitMRM-V6-Setup.exe`** (não precisa instalar o .NET à parte).
+
+### Opção 2: Versão Portátil
+1. Transfere **`SteamToolkitMRM-V6-Portatil.zip`** nas [Releases](https://github.com/FrameForge-Beta/SteamToolkitMRM/releases/latest).
+2. Extrai para qualquer pasta e executa **`SteamToolkitMRM.exe`**.
+
+### Opção 3: Compilar a partir do Código-Fonte
+Requer [.NET 10 SDK](https://dotnet.microsoft.com/) e **Inno Setup 6** (para o instalador):
 
 ```powershell
+git clone https://github.com/FrameForge-Beta/SteamToolkitMRM.git
+cd SteamToolkitMRM
 dotnet run --project .\native\SteamToolkitMRM.csproj
 dotnet test .\native.tests\SteamToolkitMRM.Tests.csproj
 .\build-distributions.ps1
 ```
+
+---
+
+## 📄 Licença
 
 Consulte [LICENSE](./LICENSE) e [THIRD-PARTY-NOTICES.md](./THIRD-PARTY-NOTICES.md) para detalhes de licenciamento.
 
