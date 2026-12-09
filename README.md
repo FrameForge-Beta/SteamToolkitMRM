@@ -4,6 +4,8 @@
 
 O **Steam Toolkit MRM** funciona de forma 100% independente no Windows (sem precisar de plugins externos), com interface moderna em tema escuro violeta, monitorização automática da Steam em segundo plano e integração nativa com o **TeleDisco MRM**.
 
+![Interface do Steam Toolkit MRM V6](./docs/screenshot-v6.jpg)
+
 ---
 
 ## Download (V6)
